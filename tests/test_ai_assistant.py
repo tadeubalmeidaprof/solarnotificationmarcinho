@@ -1,5 +1,7 @@
 import json
 import unittest
+from datetime import datetime
+from zoneinfo import ZoneInfo
 from unittest.mock import patch
 
 from ai.assistant import ask_solcare_ai
@@ -461,9 +463,11 @@ class AIAssistantTests(unittest.TestCase):
         self.assertIn("18,00 kWh", reply)
         self.assertIn("-28,0%", reply)
         self.assertIn("82%", reply)
+        # "hoje" é resolvido pela data atual no fuso da usina.
+        today = datetime.now(ZoneInfo("America/Bahia")).date().isoformat()
         execute_tool.assert_called_once_with(
             "analisar_impacto_clima",
-            {"report_date": "2026-10-08"},
+            {"report_date": today},
         )
         completion.assert_not_called()
 
