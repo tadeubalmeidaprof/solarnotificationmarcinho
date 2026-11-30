@@ -1,5 +1,5 @@
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
@@ -31,6 +31,52 @@ from utils import energy_kwh
 
 REPORT_TIMEZONE = ZoneInfo("America/Bahia")
 PROVIDER = "Solis"
+# O agendamento do GitHub Actions às vezes atrasa horas e o job roda depois
+# da meia-noite. Nesse caso o contador "dayEnergy" da Solis já zerou: o dia
+# a registrar é o anterior, e a energia dele vem do histórico diário.
+LATE_RUN_CUTOFF_HOUR = 6
+
+
+def resolve_report_date(now: datetime):
+    if now.hour < LATE_RUN_CUTOFF_HOUR:
+        return now.date() - timedelta(days=1), True
+    return now.date(), False
+
+
+def _month_rows(response: dict) -> list[dict]:
+    data = response.get("data") if isinstance(response, dict) else None
+    if isinstance(data, list):
+        return [row for row in data if isinstance(row, dict)]
+    if isinstance(data, dict):
+        for key in ("records", "list"):
+            if isinstance(data.get(key), list):
+                return [row for row in data[key] if isinstance(row, dict)]
+    return []
+
+
+def energy_from_month_history(client, station_id: str, report_date) -> tuple[float, float]:
+    """(energia do dia, acumulado do mês até o dia) a partir do stationMonth."""
+    response = client.station_month(
+        year_month=report_date.strftime("%Y-%m"),
+        station_id=station_id,
+        time_zone=-3,
+        money="BRL",
+    )
+    day_kwh = None
+    month_kwh = 0.0
+    for row in _month_rows(response):
+        row_date = str(row.get("date") or "").strip()[:10]
+        if not row_date or row_date > report_date.isoformat():
+            continue
+        energy = energy_kwh(row, "energy") or 0.0
+        month_kwh += energy
+        if row_date == report_date.isoformat():
+            day_kwh = energy
+    if day_kwh is None:
+        raise RuntimeError(
+            f"Histórico da Solis sem o dia {report_date.isoformat()}; registro não salvo."
+        )
+    return round(day_kwh, 3), round(month_kwh, 3)
 
 STATE_LABELS = {
     1: "Normal",
@@ -124,7 +170,17 @@ def main() -> None:
         ) from exc
 
     now = datetime.now(REPORT_TIMEZONE)
-    report_date = now.date()
+    report_date, late_run = resolve_report_date(now)
+
+    if late_run:
+        day_kwh, month_kwh = energy_from_month_history(client, station_id, report_date)
+        print(
+            f"Execução atrasada ({now:%H:%M}); registrando {report_date.isoformat()} "
+            "pelo histórico diário da Solis."
+        )
+    else:
+        day_kwh = energy_kwh(station, "dayEnergy") or 0.0
+        month_kwh = energy_kwh(station, "monthEnergy") or 0.0
 
     try:
         state = int(station.get("state"))
@@ -135,8 +191,8 @@ def main() -> None:
         provider=PROVIDER,
         station_id=station_id,
         report_date=report_date,
-        generation_day_kwh=energy_kwh(station, "dayEnergy") or 0.0,
-        generation_month_kwh=energy_kwh(station, "monthEnergy") or 0.0,
+        generation_day_kwh=day_kwh,
+        generation_month_kwh=month_kwh,
         inverter_status=STATE_LABELS.get(
             state,
             str(station.get("state") or ""),
@@ -165,8 +221,8 @@ def main() -> None:
         {
             "station_id": station_id,
             "report_date": report_date.isoformat(),
-            "generation_day_kwh": energy_kwh(station, "dayEnergy"),
-            "generation_month_kwh": energy_kwh(station, "monthEnergy"),
+            "generation_day_kwh": day_kwh,
+            "generation_month_kwh": month_kwh,
             "weather_class": weather.get("CLASSIFICACAOCLIMA"),
             "radiation_wh_m2": weather.get("RADIACAOSOLARWHM2"),
             "rain_mm": weather.get("CHUVAMM"),

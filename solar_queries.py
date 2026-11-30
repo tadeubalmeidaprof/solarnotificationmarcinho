@@ -407,7 +407,7 @@ def _solis_generation_history(
             if parsed < start or parsed > end:
                 continue
 
-            energy = _number_or_none(row.get("energy"))
+            energy = energy_kwh(row, "energy")
             if energy is None:
                 continue
 
