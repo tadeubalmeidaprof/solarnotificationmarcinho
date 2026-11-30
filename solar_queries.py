@@ -33,7 +33,7 @@ from savings_calculator import (
     calculate_savings_without_fio_b,
 )
 from solisclient import SolisAPIError, SolisClient, SolisCredentials
-from utils import br_number, to_decimal
+from utils import br_number, energy_kwh, to_decimal
 from weather import get_daily_weather, get_weather_window
 
 
@@ -220,8 +220,8 @@ def _coordinates() -> tuple[float, float] | None:
 def get_generation_summary() -> dict[str, str]:
     station = _live_station()
     return {
-        "today_kwh": br_number(station.get("dayEnergy"), 1),
-        "month_kwh": br_number(station.get("monthEnergy"), 1),
+        "today_kwh": br_number(energy_kwh(station, "dayEnergy"), 1),
+        "month_kwh": br_number(energy_kwh(station, "monthEnergy"), 1),
     }
 
 
@@ -233,10 +233,10 @@ def get_plant_status() -> dict:
             station.get("power"),
             station.get("powerStr"),
         ),
-        "energy_today_kwh": _number_or_none(station.get("dayEnergy")),
-        "energy_month_kwh": _number_or_none(station.get("monthEnergy")),
-        "energy_year_kwh": _number_or_none(station.get("yearEnergy")),
-        "energy_total_kwh": _number_or_none(station.get("allEnergy")),
+        "energy_today_kwh": energy_kwh(station, "dayEnergy"),
+        "energy_month_kwh": energy_kwh(station, "monthEnergy"),
+        "energy_year_kwh": energy_kwh(station, "yearEnergy"),
+        "energy_total_kwh": energy_kwh(station, "allEnergy"),
         "installed_capacity_kwp": _capacity_kwp(station),
     }
 
@@ -490,9 +490,7 @@ def get_generation_period(start_date: str, end_date: str) -> dict:
             station = _live_station()
             by_date[today.isoformat()] = {
                 "date": today.isoformat(),
-                "generation_kwh": _number_or_none(
-                    station.get("dayEnergy")
-                ),
+                "generation_kwh": energy_kwh(station, "dayEnergy"),
                 "inverter_status": _state_label(
                     station.get("state")
                 ),
@@ -599,9 +597,7 @@ def get_monthly_generation(year_month: str) -> dict:
 
     live_value = None
     try:
-        live_value = _number_or_none(
-            _live_station().get("monthEnergy")
-        )
+        live_value = energy_kwh(_live_station(), "monthEnergy")
     except Exception:
         pass
 

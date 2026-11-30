@@ -39,6 +39,26 @@ def _resolve_connection(
     return resolved_token, resolved_chat_id, resolved_api_url
 
 
+def _extract_message_id(data) -> str | None:
+    """Aceita os formatos de resposta da Whapi.
+
+    A Whapi responde {"sent": true, "message": {"id": ...}}; versões antigas
+    do código esperavam {"sent_message": {"id": ...}}. Ler só o formato antigo
+    fazia todo envio bem-sucedido ser registrado como falha.
+    """
+    if not isinstance(data, dict):
+        return None
+    for key in ("message", "sent_message"):
+        nested = data.get(key)
+        if isinstance(nested, dict) and nested.get("id"):
+            return str(nested["id"])
+    if data.get("id"):
+        return str(data["id"])
+    if data.get("sent") is True:
+        return "sent"
+    return None
+
+
 def _post_message(
     *,
     endpoint: str,
@@ -72,16 +92,11 @@ def _post_message(
             "Whapi respondeu sem JSON válido."
         ) from exc
 
-    sent_message = data.get("sent_message")
-    message_id = (
-        sent_message.get("id")
-        if isinstance(sent_message, dict)
-        else None
-    )
-
+    message_id = _extract_message_id(data)
     if not message_id:
+        keys = sorted(data) if isinstance(data, dict) else type(data).__name__
         raise WhatsAppDeliveryError(
-            "Whapi não confirmou o envio com sent_message.id."
+            f"Whapi não confirmou o envio (sem id de mensagem). Campos recebidos: {keys}"
         )
 
     return data

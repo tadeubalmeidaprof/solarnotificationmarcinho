@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 
 from solisclient import SolisAPIError, SolisClient, SolisCredentials
 from whatsapp import WhatsAppDeliveryError, send_message
+from utils import energy_kwh
 
 logging.basicConfig(
     level=logging.INFO,
@@ -64,8 +65,8 @@ def to_float(value: Any) -> float:
 
 
 def build_message(station: dict[str, Any], report_date: str) -> str:
-    energy_today = to_float(station.get("dayEnergy", 0))
-    energy_month = to_float(station.get("monthEnergy", 0))
+    energy_today = energy_kwh(station, "dayEnergy") or 0.0
+    energy_month = energy_kwh(station, "monthEnergy") or 0.0
 
     return (
         "☀️ *Olá, Marcio! Aqui está seu Relatório Solar*\n\n"

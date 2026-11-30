@@ -163,3 +163,13 @@ class SendMessageTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+
+class WhapiResponseFormatTests(unittest.TestCase):
+    def test_accepts_current_whapi_format(self):
+        from whatsapp import _extract_message_id
+        self.assertEqual(_extract_message_id({"sent": True, "message": {"id": "abc"}}), "abc")
+        self.assertEqual(_extract_message_id({"sent_message": {"id": "old"}}), "old")
+        self.assertEqual(_extract_message_id({"sent": True}), "sent")
+        self.assertIsNone(_extract_message_id({"sent": False}))
