@@ -4,6 +4,7 @@ from zoneinfo import ZoneInfo
 
 from database import save_monthly_generation_snapshot
 from solisdaily import (
+from utils import energy_kwh
     SolisAPIError,
     SolisClient,
     SolisCredentials,
@@ -39,7 +40,7 @@ def main() -> int:
         raise RuntimeError(f"Erro na API Solis ao salvar snapshot mensal: {exc}") from exc
 
     station_id = str(env["SOLIS_STATION_ID"])
-    generation_month_kwh = to_float(station.get("monthEnergy", 0))
+    generation_month_kwh = energy_kwh(station, "monthEnergy") or 0.0
     today = datetime.now(REPORT_TIMEZONE).date()
 
     save_monthly_generation_snapshot(

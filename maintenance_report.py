@@ -26,6 +26,7 @@ from solisdaily import (
 )
 from weather import get_daily_weather
 from whatsapp import send_message
+from utils import energy_kwh
 
 
 REPORT_TIMEZONE = ZoneInfo("America/Bahia")
@@ -134,12 +135,8 @@ def main() -> None:
         provider=PROVIDER,
         station_id=station_id,
         report_date=report_date,
-        generation_day_kwh=to_float(
-            station.get("dayEnergy", 0)
-        ),
-        generation_month_kwh=to_float(
-            station.get("monthEnergy", 0)
-        ),
+        generation_day_kwh=energy_kwh(station, "dayEnergy") or 0.0,
+        generation_month_kwh=energy_kwh(station, "monthEnergy") or 0.0,
         inverter_status=STATE_LABELS.get(
             state,
             str(station.get("state") or ""),
@@ -168,8 +165,8 @@ def main() -> None:
         {
             "station_id": station_id,
             "report_date": report_date.isoformat(),
-            "generation_day_kwh": station.get("dayEnergy", 0),
-            "generation_month_kwh": station.get("monthEnergy", 0),
+            "generation_day_kwh": energy_kwh(station, "dayEnergy"),
+            "generation_month_kwh": energy_kwh(station, "monthEnergy"),
             "weather_class": weather.get("CLASSIFICACAOCLIMA"),
             "radiation_wh_m2": weather.get("RADIACAOSOLARWHM2"),
             "rain_mm": weather.get("CHUVAMM"),
