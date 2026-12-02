@@ -12,6 +12,9 @@ class LateRunTests(unittest.TestCase):
     def test_after_midnight_uses_previous_day(self):
         self.assertEqual(resolve_report_date(datetime(2026, 11, 25, 1, 28, tzinfo=TZ)), (date(2026, 11, 24), True))
 
+    def test_next_morning_run_uses_previous_day(self):
+        self.assertEqual(resolve_report_date(datetime(2026, 12, 1, 7, 5, tzinfo=TZ)), (date(2026, 11, 30), True))
+
     def test_evening_uses_today(self):
         self.assertEqual(resolve_report_date(datetime(2026, 11, 24, 18, 30, tzinfo=TZ)), (date(2026, 11, 24), False))
 
