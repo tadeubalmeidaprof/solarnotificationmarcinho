@@ -4,7 +4,6 @@ from zoneinfo import ZoneInfo
 
 from database import save_monthly_generation_snapshot
 from solisdaily import (
-from utils import energy_kwh
     SolisAPIError,
     SolisClient,
     SolisCredentials,
@@ -12,6 +11,7 @@ from utils import energy_kwh
     load_environment,
     to_float,
 )
+from utils import energy_kwh
 
 
 REPORT_TIMEZONE = ZoneInfo("America/Bahia")
