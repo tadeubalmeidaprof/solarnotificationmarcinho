@@ -31,10 +31,11 @@ from utils import energy_kwh
 
 REPORT_TIMEZONE = ZoneInfo("America/Bahia")
 PROVIDER = "Solis"
-# O agendamento do GitHub Actions às vezes atrasa horas e o job roda depois
-# da meia-noite. Nesse caso o contador "dayEnergy" da Solis já zerou: o dia
-# a registrar é o anterior, e a energia dele vem do histórico diário.
-LATE_RUN_CUTOFF_HOUR = 6
+# O job é agendado para 18h30, mas o agendamento do GitHub Actions já atrasou
+# mais de 12 horas (rodou às 7h05 do dia seguinte). Qualquer execução antes
+# das 18h é tratada como atrasada: registra o dia anterior, com a energia
+# vinda do histórico diário da Solis, em vez do contador parcial do dia.
+LATE_RUN_CUTOFF_HOUR = 18
 
 
 def resolve_report_date(now: datetime):
