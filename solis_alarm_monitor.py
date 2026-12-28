@@ -148,6 +148,8 @@ def fetch_monitor_alarms(
             fetch_alarm_pages(
                 client=client,
                 station_id=station_id,
+                begin_date=begin_date,
+                end_date=end_date,
                 state=state,
             )
         )
